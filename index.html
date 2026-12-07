@@ -190,7 +190,12 @@ function mcpErr(e) {
   const m = { server_not_connected: 'Twelve Data isn’t connected. Add it in claude.ai Settings → Connectors.', needs_reauth: 'Reconnect Twelve Data in claude.ai Settings → Connectors.', not_in_manifest: 'This page isn’t allowed to use Twelve Data. Reload and choose Allow.', approval_required: 'Allow this page to use Twelve Data, then tap refresh.', selection_required: 'Choose which Twelve Data connector to use, then reload.', blocked_by_policy: 'Your organization blocks this Twelve Data tool.' }[c];
   return new Error(m || ('Twelve Data: ' + ((e && e.message) || 'request failed')));
 }
-async function mcpCall(m, tool, input) { try { return (await m.callTool(TDS, tool, input, { cache: false })).payload; } catch (e) { throw mcpErr(e); } }
+async function mcpCall(m, tool, input) {
+  let pl; try { pl = (await m.callTool(TDS, tool, input, { cache: false })).payload; } catch (e) { throw mcpErr(e); }
+  const t = typeof pl === 'string' ? pl : pl && typeof pl.result === 'string' ? pl.result : '';
+  if (/^\s*Error:/i.test(t)) throw new Error(t.replace(/^\s*Error:\s*/i, '').replace(/ or consider switching.*$/i, '.'));
+  return pl;
+}
 async function mcpApi(m, path, params) {
   const syms = String(params.symbol || '').split(','), out = {};
   if (path === 'symbol_search') {
